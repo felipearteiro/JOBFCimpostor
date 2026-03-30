@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impostor dos JobFC</title>
+    <style>
+        :root {
+            --bg-color: #080808;
+            --text-color: #e0e0e0;
+            --primary: #c0c0c0; 
+            --primary-dark: #808080;
+            --danger-bg: #1a0000; 
+            --danger-text: #ff3333; 
+            --safe-bg: #00080a; 
+            --safe-text: #40a0b0; 
+            --surface: #101010; 
+            --border-color: #333;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .container {
+            background-color: var(--surface);
+            padding: 2.5rem;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+            transition: background-color 0.6s ease, border-color 0.6s ease;
+        }
+
+        h1, h2, h3 {
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-color);
+            margin-top: 0;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .screen {
+            display: none;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        input, button {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1rem;
+            box-sizing: border-box;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid var(--border-color);
+            background-color: #050505;
+            color: var(--text-color);
+        }
+
+        button {
+            background-color: #f0f0f0;
+            color: #000;
+            border: 1px solid #ccc;
+            padding: 15px 20px;
+            margin-top: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #ffffff;
+            box-shadow: 0 2px 8px rgba(255, 255, 255, 0.2);
+        }
+
+        button.secondary {
+            background-color: transparent;
+            color: var(--primary);
+            border: 1px solid var(--primary-dark);
+            padding: 10px 15px;
+            font-size: 0.9rem;
+        }
+
+        button.danger {
+            background-color: transparent;
+            color: #888;
+            border: 1px solid #444;
+            padding: 10px 15px;
+            font-size: 0.9rem;
+        }
+
+        button.danger:hover {
+            color: var(--danger-text);
+            border-color: var(--danger-text);
+        }
+
+        .flex-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .word-reveal {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 25px 0;
+            padding: 25px;
+            border: 2px solid;
+            border-radius: 2px;
+            letter-spacing: 3px;
+        }
+
+        .mode-impostor { background-color: var(--danger-bg) !important; border-color: var(--danger-text) !important; }
+        .mode-impostor .word-reveal { color: var(--danger-text); border-color: var(--danger-text); }
+        .mode-impostor h2, .mode-impostor p { color: var(--danger-text); }
+
+        .mode-civil { background-color: var(--safe-bg) !important; border-color: var(--safe-text) !important; }
+        .mode-civil .word-reveal { color: var(--safe-text); border-color: var(--safe-text); }
+        .mode-civil h2, .mode-civil p { color: var(--safe-text); }
+
+        .timer {
+            font-size: 4.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 20px 0;
+        }
+
+        .player-list {
+            text-align: left;
+            margin: 15px 0;
+            max-height: 150px;
+            overflow-y: auto;
+            background: #050505;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            color: #aaa;
+        }
+
+        .player-list div { padding: 6px 0; border-bottom: 1px solid #222; }
+
+        .error { color: var(--danger-text); font-size: 0.9rem; margin-top: 5px; display: none; font-weight: bold; }
+
+        label {
+            font-size: 0.85rem;
+            color: #888;
+            display: block;
+            text-align: left;
+            margin-top: 12px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="gameContainer">
+    <!-- TELA SETUP -->
+    <div id="screen-setup" class="screen active">
+        <h1>IMPOSTOR DOS JOBFC</h1>
+        
+        <input type="text" id="playerName" placeholder="Nome do Jogador">
+        
+        <div class="flex-buttons">
+            <button type="button" class="secondary" onclick="addPlayer()">+ Adicionar</button>
+            <button type="button" class="danger" onclick="clearPlayers()">Limpar Lista</button>
+        </div>
+        
+        <div class="player-list" id="playerListEl">Nenhum jogador na lista.</div>
+
+        <label>Impostores:</label>
+        <input type="number" id="qtdImpostores" min="1" value="1">
+        
+        <label>Tempo de Partida (seg):</label>
+        <input type="number" id="tempoJogo" min="10" value="60">
+        
+        <p id="setupError" class="error"></p>
+
+        <button type="button" onclick="startGame()">Começar Jogo</button>
+    </div>
+
+    <!-- TELA PASSAR CELULAR -->
+    <div id="screen-pass" class="screen">
+        <h2>Passe o celular para:</h2>
+        <h1 id="currentPlayerName" style="color: #fff; font-size: 2.8rem;">---</h1>
+        <p>Apenas este jogador deve ver a tela agora.</p>
+        <button type="button" onclick="showWord()">Ver Minha Palavra</button>
+    </div>
+
+    <!-- TELA REVELAÇÃO -->
+    <div id="screen-reveal" class="screen">
+        <h2 id="roleTitle">Sua Palavra:</h2>
+        <div id="wordDisplay" class="word-reveal">---</div>
+        <p id="roleDescription">---</p>
+        <button type="button" onclick="nextPlayer()" id="revealNextBtn">Próximo Jogador</button>
+    </div>
+
+    <!-- TELA TIMER -->
+    <div id="screen-timer" class="screen">
+        <h2>O Jogo Começou!</h2>
+        <div id="timerDisplay" class="timer">60</div>
+        <button type="button" class="danger" onclick="endTimerEarly()">Finalizar Tempo</button>
+    </div>
+
+    <!-- TELA RESULTADO -->
+    <div id="screen-result" class="screen">
+        <h1>Fim de Jogo</h1>
+        <h2>Os Impostores eram:</h2>
+        <div id="impostorList" style="margin-bottom: 25px; font-size: 1.2rem; color: var(--danger-text); font-weight:bold;"></div>
+        
+        <div style="background: #050505; padding: 15px; border: 1px solid var(--border-color); color: #aaa;">
+            <p><strong>Palavra dos Civis:</strong> <span id="finalGameWord" style="color: #fff;"></span></p>
+            <p><strong>Palavra do Impostor:</strong> <span id="finalImpostorWord" style="color: #fff;"></span></p>
+        </div>
+
+        <button type="button" onclick="resetGame()">Jogar Novamente</button>
+    </div>
+</div>
+
+<script>
+    const banco = [
+        // Adicionando novos grupos ao banco original
+        ["maçã", "banana", "laranja", "uva"], ["cachorro", "gato", "leão", "tigre"],
+        ["pizza", "hambúrguer", "sushi", "pastel"], ["cerveja", "vinho", "vodka", "whisky"],
+        ["avião", "helicóptero", "foguete", "drone"], ["computador", "celular", "tablet", "notebook"],
+        ["brasil", "argentina", "portugal", "frança"], ["verão", "inverno", "outono", "primavera"],
+        ["futebol", "basquete", "vôlei", "tênis"], ["ouro", "prata", "bronze", "diamante"],
+        ["médico", "advogado", "engenheiro", "professor"], ["mar", "rio", "lago", "cachoeira"],
+        ["lua", "sol", "estrela", "planeta"], ["ferrari", "porsche", "lamborghini", "tesla"],
+        ["marvel", "dc", "star wars", "harry potter"], ["iphone", "samsung", "xiaomi", "motorola"],
+        ["netflix", "youtube", "tiktok", "instagram"], ["messi", "neymar", "cr7", "mbappé"],
+        ["guitarra", "piano", "bateria", "violão"], ["café", "chá", "leite", "suco"],
+        ["casa", "apartamento", "mansão", "castelo"], ["frio", "calor", "neve", "chuva"],
+        ["livro", "revista", "jornal", "quadrinho"], ["mario", "sonic", "pac-man", "link"],
+        ["minecraft", "fortnite", "roblox", "valorant"], ["anitta", "luan santana", "pabllo vittar", "matue"],
+        ["vermelho", "azul", "verde", "amarelo"], ["sapato", "tênis", "chinelo", "bota"],
+        ["escola", "faculdade", "trabalho", "academia"], ["pai", "mãe", "irmão", "avô"],
+        ["cadeira", "mesa", "sofá", "cama"], ["relógio", "óculos", "carteira", "mochila"],
+        ["onça", "lobo", "urso", "raposa"], ["tubarão", "baleia", "golfinho", "polvo"],
+        ["queijo", "presunto", "pão", "manteiga"]
+    ];
+
+    let playersInput = [];
+    let gamePlayers = [];
+    let impostorsList = [];
+    let palavraJogo = "";
+    let palavraImpostor = "";
+    let tempoAtual = 0;
+    let timerInterval;
+    let currentPlayerIndex = 0;
+    const container = document.getElementById("gameContainer");
+
+    document.getElementById("playerName").addEventListener("keypress", (e) => { if (e.key === "Enter") addPlayer(); });
+
+    function showScreen(screenId) {
+        const currentActive = document.querySelector('.screen.active');
+        if (currentActive) {
+            currentActive.style.opacity = 0;
+            currentActive.style.transform = 'translateY(-15px)';
+            setTimeout(() => {
+                currentActive.classList.remove('active');
+                activateNext(screenId);
+            }, 500);
+        } else { activateNext(screenId); }
+    }
+
+    function activateNext(id) {
+        const next = document.getElementById(id);
+        if (id !== 'screen-reveal') container.classList.remove('mode-impostor', 'mode-civil');
+        next.classList.add('active');
+        setTimeout(() => { next.style.opacity = 1; next.style.transform = 'translateY(0)'; }, 50);
+    }
+
+    function addPlayer() {
+        const input = document.getElementById("playerName");
+        const name = input.value.trim();
+        if (name) {
+            playersInput.push(name);
+            updateList();
+            input.value = "";
+            input.focus();
+        }
+    }
+
+    function clearPlayers() { playersInput = []; updateList(); }
+
+    function updateList() {
+        const el = document.getElementById("playerListEl");
+        el.innerHTML = playersInput.length ? playersInput.map((p, i) => `<div>${i + 1}. ${p}</div>`).join('') : "Nenhum jogador na lista.";
+    }
+
+    function startGame() {
+        const qtdImp = parseInt(document.getElementById("qtdImpostores").value);
+        const tempo = parseInt(document.getElementById("tempoJogo").value);
+        const err = document.getElementById("setupError");
+
+        if (playersInput.length < 3) { err.innerText = "Mínimo de 3 jogadores!"; err.style.display = "block"; return; }
+        if (qtdImp >= playersInput.length) { err.innerText = "Impostores demais!"; err.style.display = "block"; return; }
+        
+        err.style.display = "none";
+        tempoAtual = tempo;
+
+        const grupo = banco[Math.floor(Math.random() * banco.length)];
+        let p1 = Math.floor(Math.random() * grupo.length);
+        let p2; do { p2 = Math.floor(Math.random() * grupo.length); } while (p1 === p2);
+
+        palavraJogo = grupo[p1];
+        palavraImpostor = grupo[p2];
+        gamePlayers = playersInput.map(nome => ({ nome, papel: "civil" }));
+        
+        let sorteio = gamePlayers.map((_, i) => i).sort(() => Math.random() - 0.5);
+        impostorsList = [];
+        for (let i = 0; i < qtdImp; i++) {
+            gamePlayers[sorteio[i]].papel = "impostor";
+            impostorsList.push(gamePlayers[sorteio[i]]);
+        }
+
+        currentPlayerIndex = 0;
+        prepareNext();
+    }
+
+    function prepareNext() {
+        if (currentPlayerIndex < gamePlayers.length) {
+            document.getElementById("currentPlayerName").innerText = gamePlayers[currentPlayerIndex].nome;
+            showScreen("screen-pass");
+        } else { startTimer(); }
+    }
+
+    function showWord() {
+        const p = gamePlayers[currentPlayerIndex];
+        const display = document.getElementById("wordDisplay");
+        const desc = document.getElementById("roleDescription");
+
+        if (p.papel === "impostor") {
+            container.classList.add('mode-impostor');
+            display.innerText = palavraImpostor;
+            desc.innerText = "Você é o IMPOSTOR!";
+        } else {
+            container.classList.add('mode-civil');
+            display.innerText = palavraJogo;
+            desc.innerText = "Você é CIVIL.";
+        }
+        showScreen("screen-reveal");
+    }
+
+    function nextPlayer() { currentPlayerIndex++; prepareNext(); }
+
+    function startTimer() {
+        showScreen("screen-timer");
+        document.getElementById("timerDisplay").innerText = tempoAtual;
+        timerInterval = setInterval(() => {
+            tempoAtual--;
+            document.getElementById("timerDisplay").innerText = tempoAtual;
+            if (tempoAtual <= 0) { clearInterval(timerInterval); showResult(); }
+        }, 1000);
+    }
+
+    function endTimerEarly() { clearInterval(timerInterval); showResult(); }
+
+    function showResult() {
+        showScreen("screen-result");
+        document.getElementById("impostorList").innerHTML = impostorsList.map(p => `• ${p.nome}`).join('<br>');
+        document.getElementById("finalGameWord").innerText = palavraJogo;
+        document.getElementById("finalImpostorWord").innerText = palavraImpostor;
+    }
+
+    function resetGame() { showScreen("screen-setup"); }
+</script>
+
+</body>
+</html>
